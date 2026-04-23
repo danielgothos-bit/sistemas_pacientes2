@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCore — Sistema Único de Registro de Pacientes</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F3EF;
+    --surface: #FFFFFF;
+    --surface2: #F0EDE7;
+    --border: #E2DDD6;
+    --text: #1A1814;
+    --text2: #6B6560;
+    --text3: #9E9890;
+    --accent: #1D5E4A;
+    --accent2: #2A7A61;
+    --accent-light: #E1F5EE;
+    --danger: #A32D2D;
+    --danger-light: #FCEBEB;
+    --warn: #854F0B;
+    --warn-light: #FAEEDA;
+    --info: #185FA5;
+    --info-light: #E6F1FB;
+    --success: #3B6D11;
+    --success-light: #EAF3DE;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: 240px;
+    background: var(--text);
+    display: flex; flex-direction: column;
+    z-index: 100;
+    padding: 0;
+  }
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar-logo h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+  .sidebar-logo p {
+    font-size: 10px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-top: 2px;
+  }
+  .sidebar-nav { padding: 12px 10px; flex: 1; }
+  .nav-section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: rgba(255,255,255,0.3);
+    padding: 8px 10px 4px;
+    margin-top: 8px;
+  }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: rgba(255,255,255,0.6);
+    font-size: 13.5px;
+    font-weight: 400;
+    border: none; background: transparent; width: 100%; text-align: left;
+    margin-bottom: 2px;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .nav-btn.active { background: var(--accent); color: #fff; font-weight: 500; }
+  .nav-icon { width: 18px; height: 18px; opacity: 0.8; flex-shrink: 0; }
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.4);
+    font-size: 11px;
+    text-align: center;
+  }
+
+  /* MAIN */
+  .main { margin-left: 240px; min-height: 100vh; }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-size: 16px; font-weight: 500; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+  .content { padding: 32px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 15px; font-weight: 500; }
+  .card-body { padding: 24px; }
+
+  /* STATS GRID */
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 600; color: var(--text); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+  .stat-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; margin-top: 6px;
+  }
+
+  /* BADGES */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 500;
+  }
+  .badge-success { background: var(--success-light); color: var(--success); }
+  .badge-danger  { background: var(--danger-light);  color: var(--danger); }
+  .badge-warn    { background: var(--warn-light);    color: var(--warn); }
+  .badge-info    { background: var(--info-light);    color: var(--info); }
+  .badge-neutral { background: var(--surface2);     color: var(--text2); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    font-size: 13.5px; font-weight: 500; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.6px; }
+  input, select, textarea {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; padding: 10px 14px;
+    font-size: 11px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--text3);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  td {
+    padding: 13px 14px; border-bottom: 1px solid var(--border);
+    font-size: 13.5px; color: var(--text);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+  .td-name { font-weight: 500; }
+  .td-sub { color: var(--text3); font-size: 12px; }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab {
+    padding: 11px 20px; cursor: pointer; font-size: 13.5px; font-weight: 400;
+    color: var(--text2); border-bottom: 2px solid transparent;
+    transition: all 0.15s; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+  /* AI PANEL */
+  .ai-panel {
+    background: linear-gradient(135deg, #1A1814 0%, #0F3028 100%);
+    border-radius: var(--radius);
+    padding: 28px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .ai-panel::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(29,94,74,0.5) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .ai-panel-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+  .ai-panel-sub { color: rgba(255,255,255,0.5); font-size: 13px; margin-bottom: 24px; }
+
+  .risk-meter {
+    background: rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+  .risk-label-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .risk-name { font-size: 13px; color: rgba(255,255,255,0.7); }
+  .risk-pct { font-size: 14px; font-weight: 600; }
+  .risk-bar-bg { height: 6px; background: rgba(255,255,255,0.1); border-radius: 4px; }
+  .risk-bar { height: 6px; border-radius: 4px; transition: width 0.6s ease; }
+  .risk-low    { background: #5DCAA5; }
+  .risk-medium { background: #EF9F27; }
+  .risk-high   { background: #E24B4A; }
+
+  .ai-result-box {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: rgba(255,255,255,0.85);
+    max-height: 300px;
+    overflow-y: auto;
+    min-height: 60px;
+  }
+  .ai-result-box::-webkit-scrollbar { width: 4px; }
+  .ai-result-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+  .ai-thinking {
+    display: flex; gap: 6px; align-items: center;
+    color: rgba(255,255,255,0.5); font-size: 13px;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); animation: pulse 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,100% { opacity:0.3; transform: scale(0.8); } 50% { opacity:1; transform: scale(1); } }
+
+  /* HISTORY TIMELINE */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before {
+    content: ''; position: absolute; left: 8px; top: 0; bottom: 0;
+    width: 1px; background: var(--border);
+  }
+  .timeline-item { position: relative; padding-bottom: 24px; }
+  .timeline-dot {
+    position: absolute; left: -20px; top: 4px;
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 2px solid var(--surface);
+  }
+  .timeline-date { font-size: 11px; color: var(--text3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .timeline-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .timeline-desc { font-size: 13px; color: var(--text2); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    display: none; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    width: 100%; max-width: 640px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; background: var(--surface); z-index: 1;
+  }
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); font-size: 20px; line-height: 1; padding: 4px;
+  }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+
+  /* SEARCH */
+  .search-wrap { position: relative; }
+  .search-wrap input { padding-left: 36px; }
+  .search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--text3);
+  }
+
+  /* VITALS GRID */
+  .vitals-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .vital-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .vital-value { font-size: 22px; font-weight: 600; }
+  .vital-unit { font-size: 11px; color: var(--text3); }
+  .vital-label { font-size: 11px; color: var(--text2); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* AVATAR */
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 14px; flex-shrink: 0;
+  }
+
+  /* ALERT */
+  .alert {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    border-left: 3px solid;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+  }
+  .alert-danger { background: var(--danger-light); border-color: var(--danger); color: var(--danger); }
+  .alert-warn   { background: var(--warn-light);   border-color: var(--warn);   color: var(--warn); }
+  .alert-info   { background: var(--info-light);   border-color: var(--info);   color: var(--info); }
+  .alert-success { background: var(--success-light); border-color: var(--success); color: var(--success); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+  .section-header { margin-bottom: 20px; }
+  .section-header h2 { font-family: 'DM Serif Display', serif; font-size: 24px; font-weight: normal; }
+  .section-header p { color: var(--text3); font-size: 13px; margin-top: 4px; }
+
+  .flex { display: flex; }
+  .gap-3 { gap: 12px; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .mb-4 { margin-bottom: 16px; }
+  .mb-6 { margin-bottom: 24px; }
+  .mt-4 { margin-top: 16px; }
+
+  .text-muted { color: var(--text2); font-size: 13px; }
+  .font-medium { font-weight: 500; }
+
+  /* AI Chat */
+  .ai-chat-messages {
+    max-height: 260px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ai-msg {
+    display: flex;
+    gap: 10px;
+  }
+  .ai-msg-bubble {
+    background: rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    flex: 1;
+    line-height: 1.6;
+  }
+  .ai-msg.user .ai-msg-bubble {
+    background: rgba(29,94,74,0.5);
+  }
+  .ai-msg-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; flex-shrink: 0;
+  }
+  .ai-chat-input-row {
+    display: flex; gap: 8px;
+  }
+  .ai-chat-input-row input {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff;
+    border-radius: 8px;
+    flex: 1;
+    font-size: 13px;
+  }
+  .ai-chat-input-row input::placeholder { color: rgba(255,255,255,0.3); }
+  .ai-chat-input-row input:focus { border-color: var(--accent2); outline: none; }
+  .btn-ai {
+    background: var(--accent);
+    border: none; color: #fff;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-ai:hover { background: var(--accent2); }
+  .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Responsive adjustments */
+  @media (max-width: 900px) {
+    .sidebar { width: 200px; }
+    .main { margin-left: 200px; }
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .form-grid, .form-grid-3, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--text2);
+    margin: 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>MedCore</h1>
+    <p>Sistema Clínico Integrado</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Principal</div>
+    <button class="nav-btn active" onclick="showSection('dashboard')">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7h7v7H3zM3 17h7v4H3zM13 3h8v11h-8zM13 17h8v4h-8z"/></svg>
+      Panel Principal
+    </button>
+    <button class="nav-btn" onclick="showSection('pacientes')">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Pacientes
+    </button>
+    <button class="nav-btn" onclick="showSection('registro')">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0 7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0 7a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+      Nuevo Registro
+    </button>
+    <div class="nav-section-label">Clínico</div>
+    <button class="nav-btn" onclick="showSection('historial')">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+      Historial Clínico
+    </button>
+    <button class="nav-btn" onclick="showSection('ia')">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17H3a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
+      Análisis IA
+    </button>
+  </nav>
+  <div class="sidebar-footer">v2.4.1 · MedCore Colombia</div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+  <header class="topbar">
+    <span class="topbar-title" id="topbar-title">Panel Principal</span>
+    <div class="topbar-actions">
+      <div class="search-wrap" style="display:flex;gap:8px;align-items:center;">
+        <div style="position:relative;">
+          <span class="search-icon">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>
+          </span>
+          <input type="text" placeholder="Buscar paciente, CID..." style="width:220px;" id="globalSearch">
+        </div>
+      </div>
+      <div class="avatar" style="background:var(--accent-light);color:var(--accent);cursor:pointer;">DR</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <section class="section active" id="section-dashboard">
+      <div class="section-header mb-6">
+        <h2>Panel Principal</h2>
+        <p>Resumen operativo — Hoy, 8 de abril de 2026</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Pacientes registrados</div>
+          <div class="stat-value">1,248</div>
+          <div class="stat-sub">+12 este mes</div>
+          <span class="stat-badge badge-success">+0.9%</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Consultas hoy</div>
+          <div class="stat-value">34</div>
+          <div class="stat-sub">6 pendientes</div>
+          <span class="stat-badge badge-info">Activo</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Alertas riesgo alto</div>
+          <div class="stat-value" style="color:var(--danger);">7</div>
+          <div class="stat-sub">Requieren atención</div>
+          <span class="stat-badge badge-danger">Crítico</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Análisis IA hoy</div>
+          <div class="stat-value">22</div>
+          <div class="stat-sub">91% precisión</div>
+          <span class="stat-badge badge-neutral">IA activa</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Alertas Clínicas Activas</span>
+            <span class="badge badge-danger">7 activas</span>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table>
+              <thead><tr>
+                <th>Paciente</th><th>Riesgo</th><th>Motivo</th><th></th>
+              </tr></thead>
+              <tbody id="alerts-table">
+                <tr>
+                  <td><div class="td-name">María Rodríguez</div><div class="td-sub">P-00128</div></td>
+                  <td><span class="badge badge-danger">Alto</span></td>
+                  <td class="td-sub">Glucosa &gt;350 mg/dL</td>
+                  <td><button class="btn btn-sm btn-outline" onclick="verPaciente('P-00128')">Ver</button></td>
+                </tr>
+                <tr>
+                  <td><div class="td-name">Carlos Méndez</div><div class="td-sub">P-00341</div></td>
+                  <td><span class="badge badge-danger">Alto</span></td>
+                  <td class="td-sub">PA: 180/110 mmHg</td>
+                  <td><button class="btn btn-sm btn-outline" onclick="verPaciente('P-00341')">Ver</button></td>
+                </tr>
+                <tr>
+                  <td><div class="td-name">Luis Torres</div><div class="td-sub">P-00512</div></td>
+                  <td><span class="badge badge-warn">Medio</span></td>
+                  <td class="td-sub">Disnea + dolor torácico</td>
+                  <td><button class="btn btn-sm btn-outline" onclick="verPaciente('P-00512')">Ver</button></td>
+                </tr>
+                <tr>
+                  <td><div class="td-name">Ana Jiménez</div><div class="td-sub">P-00089</div></td>
+                  <td><span class="badge badge-warn">Medio</span></td>
+                  <td class="td-sub">INR fuera de rango</td>
+                  <td><button class="btn btn-sm btn-outline" onclick="verPaciente('P-00089')">Ver</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Últimas Consultas</span>
+            <button class="btn btn-sm btn-outline" onclick="showSection('pacientes')">Ver todas</button>
+          </div>
+          <div class="card-body" style="padding:0;">
+            <table>
+              <thead><tr><th>Paciente</th><th>Motivo</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><div class="td-name">Jorge Herrera</div><div class="td-sub">Hace 30 min</div></td>
+                  <td class="td-sub">Control DM2</td>
+                  <td><span class="badge badge-success">Completado</span></td>
+                </tr>
+                <tr>
+                  <td><div class="td-name">Patricia Vega</div><div class="td-sub">Hace 1h</div></td>
+                  <td class="td-sub">Cefalea recurrente</td>
+                  <td><span class="badge badge-success">Completado</span></td>
+                </tr>
+                <tr>
+                  <td><div class="td-name">Roberto Núñez</div><div class="td-sub">Hace 2h</div></td>
+                  <td class="td-sub">Seguimiento HTA</td>
+                  <td><span class="badge badge-info">En curso</span></td>
+                </tr>
+                <tr>
+                  <td><div class="td-name">Sofía Castillo</div><div class="td-sub">Programada 3pm</div></td>
+                  <td class="td-sub">Control prenatal</td>
+                  <td><span class="badge badge-neutral">Pendiente</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PACIENTES -->
+    <section class="section" id="section-pacientes">
+      <div class="flex items-center justify-between mb-6">
+        <div class="section-header" style="margin-bottom:0;">
+          <h2>Registro de Pacientes</h2>
+          <p>1,248 pacientes registrados</p>
+        </div>
+        <button class="btn btn-primary" onclick="showSection('registro')">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Nuevo paciente
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="search-wrap" style="flex:1;max-width:380px;">
+            <span class="search-icon">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>
+            </span>
+            <input type="text" id="searchPacientes" placeholder="Buscar por nombre, CC, CID..." oninput="filtrarPacientes()" style="padding-left:36px;">
+          </div>
+          <div style="display:flex;gap:8px;">
+            <select style="width:auto;padding:8px 12px;">
+              <option>Todos</option>
+              <option>Riesgo alto</option>
+              <option>Riesgo medio</option>
+              <option>Riesgo bajo</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Paciente</th><th>CID / CC</th><th>Edad</th>
+                <th>Diagnóstico Principal</th><th>Riesgo IA</th><th>Última Visita</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="patients-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REGISTRO -->
+    <section class="section" id="section-registro">
+      <div class="section-header mb-6">
+        <h2>Nuevo Registro de Paciente</h2>
+        <p>Registro único centralizado — todos los campos son parte del historial clínico permanente</p>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Datos de Identificación</span></div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Primer Nombre</label>
+                  <input type="text" id="r_nombre1" placeholder="Nombre">
+                </div>
+                <div class="form-group">
+                  <label>Segundo Nombre</label>
+                  <input type="text" id="r_nombre2" placeholder="Opcional">
+                </div>
+                <div class="form-group">
+                  <label>Primer Apellido</label>
+                  <input type="text" id="r_apellido1" placeholder="Apellido">
+                </div>
+                <div class="form-group">
+                  <label>Segundo Apellido</label>
+                  <input type="text" id="r_apellido2" placeholder="Apellido">
+                </div>
+                <div class="form-group">
+                  <label>Tipo de Documento</label>
+                  <select id="r_tipoDoc">
+                    <option>Cédula de Ciudadanía</option>
+                    <option>Tarjeta de Identidad</option>
+                    <option>Pasaporte</option>
+                    <option>Cédula Extranjería</option>
+                    <option>RC - Registro Civil</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Número de Documento</label>
+                  <input type="text" id="r_numDoc" placeholder="123456789">
+                </div>
+                <div class="form-group">
+                  <label>Fecha de Nacimiento</label>
+                  <input type="date" id="r_fechaNac">
+                </div>
+                <div class="form-group">
+                  <label>Sexo Biológico</label>
+                  <select id="r_sexo">
+                    <option>Masculino</option>
+                    <option>Femenino</option>
+                    <option>Intersexual</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Género</label>
+                  <select id="r_genero">
+                    <option>Hombre</option>
+                    <option>Mujer</option>
+                    <option>No binario</option>
+                    <option>Prefiere no indicar</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Grupo Étnico</label>
+                  <select>
+                    <option>Sin pertenencia étnica</option>
+                    <option>Indígena</option>
+                    <option>Afrocolombiano</option>
+                    <option>Raizal</option>
+                    <option>Palenquero</option>
+                    <option>ROM/Gitano</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Contacto y Ubicación</span></div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Teléfono</label>
+                  <input type="tel" placeholder="+57 300 000 0000">
+                </div>
+                <div class="form-group">
+                  <label>Email</label>
+                  <input type="email" placeholder="correo@email.com">
+                </div>
+                <div class="form-group full">
+                  <label>Dirección</label>
+                  <input type="text" placeholder="Calle, número, barrio">
+                </div>
+                <div class="form-group">
+                  <label>Municipio</label>
+                  <input type="text" placeholder="Barranquilla">
+                </div>
+                <div class="form-group">
+                  <label>Departamento</label>
+                  <select>
+                    <option>Atlántico</option>
+                    <option>Bogotá D.C.</option>
+                    <option>Antioquia</option>
+                    <option>Valle del Cauca</option>
+                    <option>Santander</option>
+                    <option>Bolívar</option>
+                    <option>Magdalena</option>
+                    <option>Córdoba</option>
+                    <option>Nariño</option>
+                    <option>Cundinamarca</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Contacto de Emergencia</label>
+                  <input type="text" placeholder="Nombre y relación">
+                </div>
+                <div class="form-group">
+                  <label>Teléfono Emergencia</label>
+                  <input type="tel" placeholder="+57 300 000 0000">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Aseguramiento SGSSS</span></div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Tipo de Afiliación</label>
+                  <select>
+                    <option>Contributivo</option>
+                    <option>Subsidiado</option>
+                    <option>Vinculado</option>
+                    <option>Especial / Excepción</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>EPS / Aseguradora</label>
+                  <select>
+                    <option>Sura EPS</option>
+                    <option>Sanitas EPS</option>
+                    <option>Nueva EPS</option>
+                    <option>Coosalud</option>
+                    <option>Compensar</option>
+                    <option>Famisanar</option>
+                    <option>Cajacopi</option>
+                    <option>Mutual Ser</option>
+                    <option>Otro</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Número de Afiliación</label>
+                  <input type="text" placeholder="NUIP / Carné">
+                </div>
+                <div class="form-group">
+                  <label>Nivel SISBEN</label>
+                  <select>
+                    <option>No aplica</option>
+                    <option>A1 - A5</option>
+                    <option>B1 - B7</option>
+                    <option>C1 - C18</option>
+                    <option>D1 - D21</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Antecedentes Clínicos</span></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group">
+                  <label>Enfermedades de base (CIE-10)</label>
+                  <textarea id="r_enfermedades" placeholder="Ej: E11 Diabetes tipo 2, I10 Hipertensión esencial..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Alergias conocidas</label>
+                  <input type="text" id="r_alergias" placeholder="Penicilina, AINEs, látex...">
+                </div>
+                <div class="form-group">
+                  <label>Medicamentos Actuales</label>
+                  <textarea id="r_medicamentos" placeholder="Metformina 850mg c/12h, Losartán 50mg c/24h..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Antecedentes Familiares Relevantes</label>
+                  <input type="text" id="r_antFamiliares" placeholder="DM2 padre, cardiopatía abuelo...">
+                </div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label>Tabaquismo</label>
+                    <select>
+                      <option>No</option>
+                      <option>Ex-fumador</option>
+                      <option>Sí, activo</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Alcohol</label>
+                    <select>
+                      <option>No</option>
+                      <option>Ocasional</option>
+                      <option>Frecuente</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Signos Vitales Iniciales</span></div>
+            <div class="card-body">
+              <div class="form-grid-3" style="margin-bottom:14px;">
+                <div class="form-group">
+                  <label>PA Sistólica (mmHg)</label>
+                  <input type="number" id="r_pas" placeholder="120">
+                </div>
+                <div class="form-group">
+                  <label>PA Diastólica</label>
+                  <input type="number" id="r_pad" placeholder="80">
+                </div>
+                <div class="form-group">
+                  <label>FC (lpm)</label>
+                  <input type="number" id="r_fc" placeholder="72">
+                </div>
+                <div class="form-group">
+                  <label>Temp (°C)</label>
+                  <input type="number" id="r_temp" placeholder="36.5">
+                </div>
+                <div class="form-group">
+                  <label>SpO2 (%)</label>
+                  <input type="number" id="r_spo2" placeholder="98">
+                </div>
+                <div class="form-group">
+                  <label>Glucosa (mg/dL)</label>
+                  <input type="number" id="r_glucosa" placeholder="95">
+                </div>
+                <div class="form-group">
+                  <label>Peso (kg)</label>
+                  <input type="number" id="r_peso" placeholder="70">
+                </div>
+                <div class="form-group">
+                  <label>Talla (cm)</label>
+                  <input type="number" id="r_talla" placeholder="170">
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+                <button class="btn btn-outline" onclick="limpiarFormulario()">Limpiar</button>
+                <button class="btn btn-primary" onclick="registrarPaciente()">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                  Registrar Paciente
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section class="section" id="section-historial">
+      <div class="section-header mb-6">
+        <h2>Historial Clínico</h2>
+        <p>Registro longitudinal del paciente</p>
+      </div>
+
+      <div class="card mb-6">
+        <div class="card-body" style="padding:16px 24px;">
+          <div class="flex items-center gap-3">
+            <div class="avatar" style="background:var(--accent-light);color:var(--accent);width:52px;height:52px;font-size:18px;" id="hist-avatar">MR</div>
+            <div style="flex:1;">
+              <div style="font-size:18px;font-weight:500;" id="hist-nombre">María Rodríguez López</div>
+              <div style="color:var(--text3);font-size:13px;" id="hist-info">56 años · F · CC: 32.456.789 · CID: P-00128</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <span class="badge badge-danger" id="hist-riesgo">Riesgo Alto</span>
+              <span class="badge badge-neutral" id="hist-eps">Sura EPS</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="analizarConIA()">
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              Analizar con IA
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="showTab(this,'tab-resumen')">Resumen Clínico</div>
+        <div class="tab" onclick="showTab(this,'tab-timeline')">Cronología</div>
+        <div class="tab" onclick="showTab(this,'tab-vitales')">Signos Vitales</div>
+        <div class="tab" onclick="showTab(this,'tab-medicamentos')">Medicamentos</div>
+        <div class="tab" onclick="showTab(this,'tab-lab')">Laboratorios</div>
+      </div>
+
+      <!-- RESUMEN -->
+      <div id="tab-resumen">
+        <div class="grid-3" style="margin-bottom:20px;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Diagnósticos Activos</span></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div><span class="tag">E11</span> <span style="font-size:13px;">Diabetes Mellitus tipo 2</span></div>
+                <div><span class="tag">I10</span> <span style="font-size:13px;">Hipertensión Esencial</span></div>
+                <div><span class="tag">E11.2</span> <span style="font-size:13px;">DM2 con complicación renal</span></div>
+                <div><span class="tag">E78</span> <span style="font-size:13px;">Dislipidemia mixta</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Alergias</span></div>
+            <div class="card-body">
+              <div class="alert alert-danger" style="margin-bottom:8px;"><strong>Penicilina</strong> — Anafilaxia</div>
+              <div class="alert alert-warn">AINEs — Urticaria moderada</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Antecedentes Familiares</span></div>
+            <div class="card-body">
+              <div style="font-size:13px;display:flex;flex-direction:column;gap:8px;">
+                <div><strong>Padre:</strong> DM2, IAM a los 58 años</div>
+                <div><strong>Madre:</strong> HTA, ACV hemorrágico</div>
+                <div><strong>Hermano:</strong> Cardiopatía coronaria</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Última Nota Médica</span><span class="text-muted">3 Abr 2026</span></div>
+          <div class="card-body">
+            <p style="font-size:13.5px;line-height:1.8;color:var(--text2);">
+              Paciente femenina de 56 años con antecedentes de DM2 e HTA de larga data. Acude a control de rutina refiriendo poliuria y polidipsia de 3 días de evolución. Glucometría en consulta: 352 mg/dL. PA: 168/98 mmHg. Edema maleolar bilateral ++. Se ajusta insulina NPH a 30 UI nocturnas. Se solicita creatinina, BUN, HbA1c y electrolitos. Se remite a nefrología por probable nefropatía diabética estadio III. Control en 15 días.
+            </p>
+            <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="tag">Control DM2</span>
+              <span class="tag">Ajuste insulina</span>
+              <span class="tag">Remisión nefrología</span>
+              <span class="tag">PA no controlada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div id="tab-timeline" style="display:none;">
+        <div class="card">
+          <div class="card-body">
+            <div class="timeline">
+              <div class="timeline-item">
+                <div class="timeline-dot" style="background:var(--danger);"></div>
+                <div class="timeline-date">3 Abril 2026</div>
+                <div class="timeline-title">Consulta urgente — Crisis hiperglucémica</div>
+                <div class="timeline-desc">Glucosa 352 mg/dL. PA 168/98. Ajuste de insulina. Remisión nefrología.</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot" style="background:var(--warn);"></div>
+                <div class="timeline-date">10 Marzo 2026</div>
+                <div class="timeline-title">Control crónico — DM2 + HTA</div>
+                <div class="timeline-desc">HbA1c: 9.2%. Creatinina: 1.8 mg/dL. Se inicia losartán 100mg. Consejería nutricional.</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot" style="background:var(--info);"></div>
+                <div class="timeline-date">15 Enero 2026</div>
+                <div class="timeline-title">Laboratorios de control</div>
+                <div class="timeline-desc">Perfil lipídico: LDL 162 mg/dL. TGL 280. Se inicia atorvastatina 40mg.</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot" style="background:var(--success);"></div>
+                <div class="timeline-date">5 Noviembre 2025</div>
+                <div class="timeline-title">Ingreso hospitalario — Neumonía</div>
+                <div class="timeline-desc">Hospitalización 4 días. Tratamiento con ceftriaxona. Alta con mejoría.</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot" style="background:var(--text3);"></div>
+                <div class="timeline-date">22 Agosto 2025</div>
+                <div class="timeline-title">Dx inicial DM2 + HTA</div>
+                <div class="timeline-desc">Diagnóstico inicial. Inicio metformina 850mg c/12h y enalapril 10mg c/24h.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VITALES -->
+      <div id="tab-vitales" style="display:none;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Último Registro de Signos Vitales</span><span class="text-muted">3 Abr 2026 — 09:34</span></div>
+          <div class="card-body">
+            <div class="vitals-grid">
+              <div class="vital-card" style="border-color:var(--danger);background:var(--danger-light);">
+                <div class="vital-value" style="color:var(--danger);">168/98</div>
+                <div class="vital-unit">mmHg</div>
+                <div class="vital-label" style="color:var(--danger);">Presión Arterial ↑</div>
+              </div>
+              <div class="vital-card">
+                <div class="vital-value">88</div>
+                <div class="vital-unit">lpm</div>
+                <div class="vital-label">Frec. Cardíaca</div>
+              </div>
+              <div class="vital-card">
+                <div class="vital-value">96</div>
+                <div class="vital-unit">%</div>
+                <div class="vital-label">SpO₂</div>
+              </div>
+              <div class="vital-card" style="border-color:var(--danger);background:var(--danger-light);">
+                <div class="vital-value" style="color:var(--danger);">352</div>
+                <div class="vital-unit">mg/dL</div>
+                <div class="vital-label" style="color:var(--danger);">Glucosa ↑↑</div>
+              </div>
+              <div class="vital-card">
+                <div class="vital-value">36.8</div>
+                <div class="vital-unit">°C</div>
+                <div class="vital-label">Temperatura</div>
+              </div>
+              <div class="vital-card">
+                <div class="vital-value">28.4</div>
+                <div class="vital-unit">kg/m²</div>
+                <div class="vital-label">IMC (Sobrepeso)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MEDICAMENTOS -->
+      <div id="tab-medicamentos" style="display:none;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Medicamentos Activos</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Medicamento</th><th>Dosis</th><th>Frecuencia</th><th>Vía</th><th>Inicio</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="td-name">Metformina</td>
+                  <td>850 mg</td><td>Cada 12 horas</td><td>Oral</td><td>Ago 2025</td>
+                  <td><span class="badge badge-success">Activo</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">Insulina NPH</td>
+                  <td>30 UI</td><td>Nocturna (SC)</td><td>Subcutánea</td><td>Abr 2026</td>
+                  <td><span class="badge badge-success">Activo</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">Losartán</td>
+                  <td>100 mg</td><td>Cada 24 horas</td><td>Oral</td><td>Mar 2026</td>
+                  <td><span class="badge badge-success">Activo</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">Atorvastatina</td>
+                  <td>40 mg</td><td>Nocturna</td><td>Oral</td><td>Ene 2026</td>
+                  <td><span class="badge badge-success">Activo</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">Enalapril</td>
+                  <td>10 mg</td><td>Cada 24 horas</td><td>Oral</td><td>Ago 2025</td>
+                  <td><span class="badge badge-warn">Suspendido</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- LABORATORIOS -->
+      <div id="tab-lab" style="display:none;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Resultados de Laboratorio</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Examen</th><th>Resultado</th><th>Referencia</th><th>Fecha</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="td-name">HbA1c</td>
+                  <td style="color:var(--danger);font-weight:500;">9.2%</td>
+                  <td class="td-sub">&lt; 7.0%</td><td>10 Mar 2026</td>
+                  <td><span class="badge badge-danger">Elevado</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">Creatinina</td>
+                  <td style="color:var(--warn);font-weight:500;">1.8 mg/dL</td>
+                  <td class="td-sub">0.5 – 1.1</td><td>10 Mar 2026</td>
+                  <td><span class="badge badge-warn">Elevado</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">LDL</td>
+                  <td style="color:var(--warn);font-weight:500;">162 mg/dL</td>
+                  <td class="td-sub">&lt; 100 mg/dL</td><td>15 Ene 2026</td>
+                  <td><span class="badge badge-warn">Elevado</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">TGL</td>
+                  <td style="color:var(--danger);font-weight:500;">280 mg/dL</td>
+                  <td class="td-sub">&lt; 150 mg/dL</td><td>15 Ene 2026</td>
+                  <td><span class="badge badge-danger">Elevado</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">HDL</td>
+                  <td>38 mg/dL</td>
+                  <td class="td-sub">&gt; 40 mg/dL</td><td>15 Ene 2026</td>
+                  <td><span class="badge badge-warn">Bajo</span></td>
+                </tr>
+                <tr>
+                  <td class="td-name">Microalbuminuria</td>
+                  <td style="color:var(--danger);font-weight:500;">420 mg/24h</td>
+                  <td class="td-sub">&lt; 30 mg/24h</td><td>10 Mar 2026</td>
+                  <td><span class="badge badge-danger">Elevado</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IA ANALYSIS -->
+    <section class="section" id="section-ia">
+      <div class="section-header mb-6">
+        <h2>Análisis de Riesgo Clínico con IA</h2>
+        <p>Motor de detección basado en datos del paciente seleccionado</p>
+      </div>
+
+      <div style="margin-bottom:20px;" class="card">
+        <div class="card-body" style="padding:16px 24px;">
+          <div class="flex items-center gap-3">
+            <label style="text-transform:none;font-size:14px;font-weight:500;color:var(--text);">Paciente:</label>
+            <select id="ia-paciente-select" onchange="actualizarPacienteIA()" style="width:300px;">
+              <option value="0">María Rodríguez López — P-00128</option>
+              <option value="1">Carlos Méndez García — P-00341</option>
+              <option value="2">Luis Torres Pérez — P-00512</option>
+              <option value="3">Ana Jiménez Vargas — P-00089</option>
+            </select>
+            <button class="btn btn-primary" onclick="ejecutarAnalisisIA()">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              Ejecutar Análisis Completo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <!-- AI PANEL -->
+        <div class="ai-panel">
+          <div class="ai-panel-title">Evaluación de Riesgo Clínico</div>
+          <div class="ai-panel-sub" id="ia-sub-desc">Motor IA · Análisis multifactorial basado en historial</div>
+
+          <div id="risk-meters">
+            <div class="risk-meter">
+              <div class="risk-label-row">
+                <span class="risk-name">Riesgo Cardiovascular</span>
+                <span class="risk-pct" style="color:#E24B4A;" id="riesgo-cv-pct">82%</span>
+              </div>
+              <div class="risk-bar-bg"><div class="risk-bar risk-high" id="riesgo-cv-bar" style="width:82%;"></div></div>
+            </div>
+            <div class="risk-meter">
+              <div class="risk-label-row">
+                <span class="risk-name">Riesgo Renal</span>
+                <span class="risk-pct" style="color:#EF9F27;" id="riesgo-renal-pct">68%</span>
+              </div>
+              <div class="risk-bar-bg"><div class="risk-bar risk-medium" id="riesgo-renal-bar" style="width:68%;"></div></div>
+            </div>
+            <div class="risk-meter">
+              <div class="risk-label-row">
+                <span class="risk-name">Riesgo Metabólico</span>
+                <span class="risk-pct" style="color:#E24B4A;" id="riesgo-metabolico-pct">91%</span>
+              </div>
+              <div class="risk-bar-bg"><div class="risk-bar risk-high" id="riesgo-metabolico-bar" style="width:91%;"></div></div>
+            </div>
+            <div class="risk-meter">
+              <div class="risk-label-row">
+                <span class="risk-name">Riesgo de Hospitalización</span>
+                <span class="risk-pct" style="color:#EF9F27;" id="riesgo-hosp-pct">54%</span>
+              </div>
+              <div class="risk-bar-bg"><div class="risk-bar risk-medium" id="riesgo-hosp-bar" style="width:54%;"></div></div>
+            </div>
+          </div>
+
+          <div style="margin:20px 0 14px;">
+            <div style="font-size:12px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Análisis Narrativo IA</div>
+            <div class="ai-result-box" id="ai-narrative">
+              <div class="ai-thinking"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span style="margin-left:4px;">Listo para analizar. Presione "Ejecutar Análisis"</span></div>
+            </div>
+          </div>
+
+          <!-- CHAT CON IA -->
+          <div style="margin-top:20px;">
+            <div style="font-size:12px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Consultor Clínico IA</div>
+            <div class="ai-chat-messages" id="ai-chat-messages"></div>
+            <div class="ai-chat-input-row">
+              <input type="text" id="ai-chat-input" placeholder="Pregunta algo sobre este paciente..." onkeydown="if(event.key==='Enter')enviarChatIA()">
+              <button class="btn-ai" id="ai-chat-send" onclick="enviarChatIA()">Consultar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RECOMENDACIONES -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recomendaciones Clínicas IA</span></div>
+            <div class="card-body" id="ai-recomendaciones">
+              <div class="alert alert-danger">
+                <strong>Urgente:</strong> Hospitalizar para manejo de crisis hiperglucémica. Glucosa &gt;350 mg/dL con sintomatología activa.
+              </div>
+              <div class="alert alert-warn">
+                <strong>Prioritario:</strong> Control de PA en 24h. Meta &lt;130/80 mmHg en paciente con DM2. Considerar amlodipino 5mg.
+              </div>
+              <div class="alert alert-warn">
+                <strong>Remisión:</strong> Nefrología por nefropatía diabética estadio III (microalbuminuria 420 mg/24h, creatinina 1.8).
+              </div>
+              <div class="alert alert-info">
+                <strong>Seguimiento:</strong> Repetir HbA1c en 3 meses. Meta &lt;7%. Reforzar adherencia y automonitoreo glucémico.
+              </div>
+              <div class="alert alert-info">
+                <strong>Preventivo:</strong> Valoración oftalmológica anual por riesgo de retinopatía diabética.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Factores de Riesgo Detectados</span></div>
+            <div class="card-body" id="ai-factores">
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <span class="badge badge-danger">DM2 descompensada</span>
+                <span class="badge badge-danger">HTA grado 2</span>
+                <span class="badge badge-danger">Nefropatía diabética</span>
+                <span class="badge badge-warn">Dislipidemia</span>
+                <span class="badge badge-warn">Antecedente familiar IAM</span>
+                <span class="badge badge-warn">IMC 28.4 (sobrepeso)</span>
+                <span class="badge badge-warn">HbA1c &gt; 9%</span>
+                <span class="badge badge-info">No fumadora</span>
+                <span class="badge badge-info">Control médico regular</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Predicción a 12 meses</span></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:10px;" id="ai-prediccion">
+                <div class="flex items-center justify-between">
+                  <span style="font-size:13.5px;">Evento cardiovascular mayor</span>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:100px;height:6px;background:var(--surface2);border-radius:4px;">
+                      <div style="width:38%;height:100%;background:var(--warn);border-radius:4px;"></div>
+                    </div>
+                    <span style="font-size:13px;font-weight:500;color:var(--warn);">38%</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span style="font-size:13.5px;">Progresión ERC estadio IV</span>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:100px;height:6px;background:var(--surface2);border-radius:4px;">
+                      <div style="width:55%;height:100%;background:var(--danger);border-radius:4px;"></div>
+                    </div>
+                    <span style="font-size:13px;font-weight:500;color:var(--danger);">55%</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span style="font-size:13.5px;">Rehospitalización</span>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:100px;height:6px;background:var(--surface2);border-radius:4px;">
+                      <div style="width:62%;height:100%;background:var(--danger);border-radius:4px;"></div>
+                    </div>
+                    <span style="font-size:13px;font-weight:500;color:var(--danger);">62%</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span style="font-size:13.5px;">Retinopatía diabética</span>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:100px;height:6px;background:var(--surface2);border-radius:4px;">
+                      <div style="width:44%;height:100%;background:var(--warn);border-radius:4px;"></div>
+                    </div>
+                    <span style="font-size:13px;font-weight:500;color:var(--warn);">44%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- MODAL ÉXITO REGISTRO -->
+<div class="modal-overlay" id="modal-success">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <span class="card-title">Paciente Registrado</span>
+      <button class="modal-close" onclick="cerrarModal('modal-success')">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:40px 24px;">
+      <div style="width:64px;height:64px;border-radius:50%;background:var(--success-light);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
+        <svg width="28" height="28" fill="none" stroke="var(--success)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <div style="font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:8px;" id="modal-patient-name">Paciente Registrado</div>
+      <div style="color:var(--text3);font-size:13px;margin-bottom:24px;" id="modal-patient-cid">CID asignado: P-XXXXX</div>
+      <div class="flex gap-3" style="justify-content:center;">
+        <button class="btn btn-outline" onclick="cerrarModal('modal-success')">Cerrar</button>
+        <button class="btn btn-primary" onclick="irAHistorial()">Ver Historial</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const pacientesData = [
+  { cid:'P-00128', nombre:'María Rodríguez López', edad:56, sexo:'F', dx:'DM2 + HTA + ERC', riesgo:'Alto', eps:'Sura EPS', visita:'3 Abr 2026', cc:'32.456.789' },
+  { cid:'P-00341', nombre:'Carlos Méndez García', edad:62, sexo:'M', dx:'HTA grado 3, Insuf. Cardíaca', riesgo:'Alto', eps:'Nueva EPS', visita:'5 Abr 2026', cc:'8.123.456' },
+  { cid:'P-00512', nombre:'Luis Torres Pérez', edad:48, sexo:'M', dx:'EPOC + DM2', riesgo:'Medio', eps:'Coosalud', visita:'1 Abr 2026', cc:'15.789.012' },
+  { cid:'P-00089', nombre:'Ana Jiménez Vargas', edad:71, sexo:'F', dx:'Fibrilación auricular, HTA', riesgo:'Medio', eps:'Sanitas', visita:'2 Abr 2026', cc:'27.345.678' },
+  { cid:'P-00203', nombre:'Jorge Herrera Castro', edad:44, sexo:'M', dx:'DM2 controlada', riesgo:'Bajo', eps:'Compensar', visita:'8 Abr 2026', cc:'79.456.123' },
+  { cid:'P-00417', nombre:'Patricia Vega Soto', edad:38, sexo:'F', dx:'Migraña crónica', riesgo:'Bajo', eps:'Famisanar', visita:'8 Abr 2026', cc:'52.678.901' },
+];
+
+const pacientesIA = [
+  {
+    nombre:'María Rodríguez López', cid:'P-00128',
+    cv:82, renal:68, metabolico:91, hosp:54,
+    factores:['DM2 descompensada','HTA grado 2','Nefropatía diabética','Dislipidemia','Antecedente familiar IAM','IMC 28.4 (sobrepeso)','HbA1c &gt; 9%'],
+    contexto:`Paciente: María Rodríguez López, 56 años, femenina. CC: 32.456.789. Diagnósticos: DM2 (E11), HTA (I10), ERC estadio III (N18.3), Dislipidemia (E78). Medicamentos: Metformina 850mg c/12h, Insulina NPH 30UI nocturna, Losartán 100mg, Atorvastatina 40mg. Última glucosa: 352 mg/dL. PA: 168/98 mmHg. HbA1c: 9.2%. Creatinina: 1.8 mg/dL. Microalbuminuria: 420 mg/24h. Antecedentes familiares: padre IAM a 58 años, madre ACV. Alergias: Penicilina (anafilaxia), AINEs (urticaria).`
+  },
+  {
+    nombre:'Carlos Méndez García', cid:'P-00341',
+    cv:88, renal:45, metabolico:52, hosp:71,
+    factores:['HTA grado 3','Insuficiencia cardíaca','PA 180/110 mmHg','Edema pulmonar','Tabaquismo activo','62 años'],
+    contexto:`Paciente: Carlos Méndez García, 62 años, masculino. CC: 8.123.456. Diagnósticos: HTA grado 3 (I13), IC con FE reducida (I50), Tabaquismo (F17). PA actual: 180/110 mmHg. FC: 102 lpm. SpO2: 92%. Medicamentos: Carvedilol 25mg c/12h, Furosemida 40mg, Espironolactona 25mg. EF: 35%. Hospitalización previa por descompensación IC hace 2 meses.`
+  },
+  {
+    nombre:'Luis Torres Pérez', cid:'P-00512',
+    cv:48, renal:32, metabolico:61, hosp:42,
+    factores:['EPOC moderado','DM2','Disnea de esfuerzo','Tabaquismo ex-fumador','48 años'],
+    contexto:`Paciente: Luis Torres Pérez, 48 años, masculino. Diagnósticos: EPOC moderado (J44), DM2 (E11), Tabaquismo exfumador (10 paquetes-año). FEV1: 58%. Glucosa actual: 185 mg/dL. Medicamentos: Salbutamol inhalado, Budesonida/Formoterol, Metformina 500mg c/12h. Disnea de esfuerzo y dolor torácico atípico de 5 días.`
+  },
+  {
+    nombre:'Ana Jiménez Vargas', cid:'P-00089',
+    cv:61, renal:38, metabolico:44, hosp:58,
+    factores:['Fibrilación auricular','HTA','71 años','INR fuera de rango','Anticoagulación'],
+    contexto:`Paciente: Ana Jiménez Vargas, 71 años, femenina. Diagnósticos: Fibrilación auricular permanente (I48), HTA (I10). Medicamentos: Warfarina 5mg, Bisoprolol 5mg, Ramipril 10mg. INR actual: 4.2 (rango: 2-3). PA: 155/90 mmHg. FC: 88 lpm (FA controlada). Riesgo CHA2DS2-VASc: 5.`
+  }
+];
+
+let pacienteIAActual = 0;
+let analizando = false;
+
+// ===== NAVIGATION =====
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  const titles = {dashboard:'Panel Principal',pacientes:'Registro de Pacientes',registro:'Nuevo Registro',historial:'Historial Clínico',ia:'Análisis IA'};
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+  if(id==='pacientes') renderPacientes(pacientesData);
+}
+
+function showTab(el, tabId) {
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['tab-resumen','tab-timeline','tab-vitales','tab-medicamentos','tab-lab'].forEach(t => {
+    const el2 = document.getElementById(t);
+    if(el2) el2.style.display = t === tabId ? 'block' : 'none';
+  });
+}
+
+// ===== PATIENTS TABLE =====
+function renderPacientes(data) {
+  const tbody = document.getElementById('patients-tbody');
+  tbody.innerHTML = data.map(p => {
+    const rc = p.riesgo === 'Alto' ? 'badge-danger' : p.riesgo === 'Medio' ? 'badge-warn' : 'badge-success';
+    const initials = p.nombre.split(' ').slice(0,2).map(n=>n[0]).join('');
+    const colors = ['#E1F5EE','#E6F1FB','#FAEEDA','#FCEBEB'];
+    const textc = ['#1D5E4A','#185FA5','#854F0B','#A32D2D'];
+    const ci = p.riesgo==='Alto'?3:p.riesgo==='Medio'?2:0;
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar" style="background:${colors[ci]};color:${textc[ci]};width:34px;height:34px;font-size:12px;">${initials}</div>
+          <div><div class="td-name">${p.nombre}</div><div class="td-sub">${p.sexo} · CC: ${p.cc}</div></div>
+        </div>
+      </td>
+      <td><span style="font-family:monospace;font-size:12px;background:var(--surface2);padding:2px 6px;border-radius:4px;">${p.cid}</span></td>
+      <td>${p.edad} años</td>
+      <td class="td-sub">${p.dx}</td>
+      <td><span class="badge ${rc}">${p.riesgo}</span></td>
+      <td class="td-sub">${p.visita}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="verHistorial('${p.nombre}','${p.cid}')">Ver historial</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarPacientes() {
+  const q = document.getElementById('searchPacientes').value.toLowerCase();
+  const filtered = pacientesData.filter(p =>
+    p.nombre.toLowerCase().includes(q) || p.cid.toLowerCase().includes(q) || p.cc.includes(q)
+  );
+  renderPacientes(filtered);
+}
+
+function verPaciente(cid) {
+  const p = pacientesData.find(x => x.cid === cid);
+  if(p) verHistorial(p.nombre, p.cid);
+}
+
+function verHistorial(nombre, cid) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-historial').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('topbar-title').textContent = 'Historial Clínico';
+  if(nombre) {
+    const initials = nombre.split(' ').slice(0,2).map(n=>n[0]).join('');
+    document.getElementById('hist-avatar').textContent = initials;
+    document.getElementById('hist-nombre').textContent = nombre;
+    document.getElementById('hist-info').textContent = cid;
+  }
+}
+
+// ===== REGISTRO =====
+let cidCounter = 1249;
+function registrarPaciente() {
+  const nombre1 = document.getElementById('r_nombre1').value.trim();
+  const apellido1 = document.getElementById('r_apellido1').value.trim();
+  if(!nombre1 || !apellido1) {
+    alert('Por favor ingrese al menos el nombre y apellido del paciente.');
+    return;
+  }
+  const cid = 'P-0' + String(cidCounter++).padStart(4,'0');
+  const nombreCompleto = [document.getElementById('r_nombre1').value, document.getElementById('r_nombre2').value, document.getElementById('r_apellido1').value, document.getElementById('r_apellido2').value].filter(Boolean).join(' ');
+  document.getElementById('modal-patient-name').textContent = nombreCompleto;
+  document.getElementById('modal-patient-cid').textContent = 'CID asignado: ' + cid;
+  document.getElementById('modal-success').classList.add('open');
+  // Agregar al array de pacientes
+  pacientesData.unshift({
+    cid, nombre: nombreCompleto, edad: calcularEdad(document.getElementById('r_fechaNac').value),
+    sexo: document.getElementById('r_sexo').value === 'Femenino' ? 'F' : 'M',
+    dx: document.getElementById('r_enfermedades').value || 'Sin diagnóstico previo',
+    riesgo: 'Pendiente', eps: 'Sin definir', visita: 'Hoy', cc: document.getElementById('r_numDoc').value
+  });
+}
+
+function calcularEdad(fechaNac) {
+  if(!fechaNac) return '?';
+  const diff = Date.now() - new Date(fechaNac).getTime();
+  return Math.floor(diff / (365.25*24*3600*1000));
+}
+
+function limpiarFormulario() {
+  document.querySelectorAll('#section-registro input, #section-registro select, #section-registro textarea').forEach(el => {
+    if(el.type === 'select') return;
+    if(el.tagName === 'SELECT') el.selectedIndex = 0;
+    else el.value = '';
+  });
+}
+
+function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+function irAHistorial() { cerrarModal('modal-success'); verHistorial(null,null); }
+
+// ===== IA =====
+function actualizarPacienteIA() {
+  pacienteIAActual = parseInt(document.getElementById('ia-paciente-select').value);
+}
+
+function ejecutarAnalisisIA() {
+  const p = pacientesIA[pacienteIAActual];
+  // Animate bars
+  document.getElementById('riesgo-cv-pct').textContent = p.cv + '%';
+  document.getElementById('riesgo-cv-bar').style.width = p.cv + '%';
+  document.getElementById('riesgo-cv-bar').className = 'risk-bar ' + (p.cv >= 70 ? 'risk-high' : p.cv >= 40 ? 'risk-medium' : 'risk-low');
+  document.getElementById('riesgo-cv-pct').style.color = p.cv >= 70 ? '#E24B4A' : p.cv >= 40 ? '#EF9F27' : '#5DCAA5';
+
+  document.getElementById('riesgo-renal-pct').textContent = p.renal + '%';
+  document.getElementById('riesgo-renal-bar').style.width = p.renal + '%';
+  document.getElementById('riesgo-renal-bar').className = 'risk-bar ' + (p.renal >= 70 ? 'risk-high' : p.renal >= 40 ? 'risk-medium' : 'risk-low');
+  document.getElementById('riesgo-renal-pct').style.color = p.renal >= 70 ? '#E24B4A' : p.renal >= 40 ? '#EF9F27' : '#5DCAA5';
+
+  document.getElementById('riesgo-metabolico-pct').textContent = p.metabolico + '%';
+  document.getElementById('riesgo-metabolico-bar').style.width = p.metabolico + '%';
+  document.getElementById('riesgo-metabolico-bar').className = 'risk-bar ' + (p.metabolico >= 70 ? 'risk-high' : p.metabolico >= 40 ? 'risk-medium' : 'risk-low');
+  document.getElementById('riesgo-metabolico-pct').style.color = p.metabolico >= 70 ? '#E24B4A' : p.metabolico >= 40 ? '#EF9F27' : '#5DCAA5';
+
+  document.getElementById('riesgo-hosp-pct').textContent = p.hosp + '%';
+  document.getElementById('riesgo-hosp-bar').style.width = p.hosp + '%';
+  document.getElementById('riesgo-hosp-bar').className = 'risk-bar ' + (p.hosp >= 70 ? 'risk-high' : p.hosp >= 40 ? 'risk-medium' : 'risk-low');
+  document.getElementById('riesgo-hosp-pct').style.color = p.hosp >= 70 ? '#E24B4A' : p.hosp >= 40 ? '#EF9F27' : '#5DCAA5';
+
+  // Factores
+  document.getElementById('ai-factores').innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+    p.factores.map(f => `<span class="badge ${f.includes('descompensa') || f.includes('PA') || f.includes('grado 3') || f.includes('fuera') ? 'badge-danger' : f.includes('Bajo') || f.includes('controlada') || f.includes('regular') ? 'badge-info' : 'badge-warn'}">${f}</span>`).join('') +
+    '</div>';
+
+  // Llamar API Anthropic para narrativo
+  generarNarrativoIA(p);
+}
+
+async function generarNarrativoIA(p) {
+  const box = document.getElementById('ai-narrative');
+  box.innerHTML = '<div class="ai-thinking"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span style="margin-left:4px;">Analizando perfil clínico con IA...</span></div>';
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`Eres un sistema de apoyo diagnóstico clínico para médicos en Colombia. Analiza el perfil del paciente y genera una evaluación de riesgo clínico narrativa, clara y profesional. Responde SOLO en español, en 4-5 párrafos cortos. Sé específico con los datos del paciente. Menciona riesgos concretos, posibles complicaciones y las acciones clínicas prioritarias. No uses listas, solo prosa médica directa.`,
+        messages:[{role:'user', content:`Analiza este perfil clínico y genera una evaluación de riesgo: ${p.contexto}`}]
+      })
+    });
+    const data = await response.json();
+    const text = data.content?.find(c => c.type === 'text')?.text || 'No se pudo generar el análisis.';
+    box.innerHTML = `<p style="margin:0;line-height:1.7;">${text.replace(/\n\n/g,'</p><p style="margin:10px 0 0;line-height:1.7;">').replace(/\n/g,' ')}</p>`;
+  } catch(e) {
+    box.innerHTML = '<p style="color:rgba(255,255,255,0.5);font-size:13px;">Error al conectar con el motor IA. Verifique su conexión.</p>';
+  }
+}
+
+async function enviarChatIA() {
+  const input = document.getElementById('ai-chat-input');
+  const sendBtn = document.getElementById('ai-chat-send');
+  const msg = input.value.trim();
+  if(!msg || analizando) return;
+
+  const p = pacientesIA[pacienteIAActual];
+  const chatDiv = document.getElementById('ai-chat-messages');
+
+  // User message
+  chatDiv.innerHTML += `<div class="ai-msg user">
+    <div class="ai-msg-bubble">${msg}</div>
+    <div class="ai-msg-avatar" style="background:var(--accent);color:#fff;">DR</div>
+  </div>`;
+  input.value = '';
+
+  // Thinking
+  const thinkId = 'think-' + Date.now();
+  chatDiv.innerHTML += `<div class="ai-msg" id="${thinkId}">
+    <div class="ai-msg-avatar" style="background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);font-size:10px;">IA</div>
+    <div class="ai-msg-bubble"><div class="ai-thinking"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+  </div>`;
+  chatDiv.scrollTop = chatDiv.scrollHeight;
+
+  analizando = true;
+  sendBtn.disabled = true;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:600,
+        system:`Eres un consultor clínico IA para médicos en Colombia. Tienes acceso al perfil del paciente: ${p.contexto}. Responde preguntas clínicas de forma concisa, profesional y en español. Máximo 3-4 oraciones por respuesta. Basa tus respuestas en el perfil del paciente.`,
+        messages:[{role:'user', content:msg}]
+      })
+    });
+    const data = await response.json();
+    const text = data.content?.find(c => c.type === 'text')?.text || 'Sin respuesta.';
+    document.getElementById(thinkId).outerHTML = `<div class="ai-msg">
+      <div class="ai-msg-avatar" style="background:rgba(29,94,74,0.5);color:rgba(255,255,255,0.8);font-size:10px;">IA</div>
+      <div class="ai-msg-bubble">${text}</div>
+    </div>`;
+  } catch(e) {
+    document.getElementById(thinkId).outerHTML = `<div class="ai-msg">
+      <div class="ai-msg-avatar" style="background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.5);font-size:10px;">IA</div>
+      <div class="ai-msg-bubble" style="color:rgba(255,255,255,0.4);">Error de conexión.</div>
+    </div>`;
+  }
+
+  analizando = false;
+  sendBtn.disabled = false;
+  chatDiv.scrollTop = chatDiv.scrollHeight;
+}
+
+function analizarConIA() {
+  showSection({currentTarget: document.querySelectorAll('.nav-btn')[4]}, 'ia');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-ia').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('topbar-title').textContent = 'Análisis IA';
+  setTimeout(ejecutarAnalisisIA, 300);
+}
+
+// Init
+renderPacientes(pacientesData);
+// Run initial IA analysis silently for pre-populated data
+ejecutarAnalisisIA();
+</script>
+</body>
+</html>
